@@ -1,58 +1,61 @@
-
 #include <iostream>
-#include <map>
+#include <unordered_map>
 #include "Weapon.h"
+
+struct WeaponState
+{
+    bool hasWeapon = false;
+    int bulletCount = 0;
+};
 
 int main()
 {
-    std::map<WeaponId, int> weaponBulletCounts;
+    std::unordered_map<WeaponId, WeaponState> weaponStates;
+    constexpr WeaponId selectedWeapon = WeaponId::Handgun;
+    constexpr int pickupBulletCount = 2;
 
-    // 武器を登録する
-    weaponBulletCounts[WeaponId::Handgun] = 12;
-    weaponBulletCounts[WeaponId::SubmachineGun] = 30;
-    weaponBulletCounts[WeaponId::RocketLauncher] = 5;
+    // 未登録なら { false, 0 } から始め、弾だけを増やす。
+    weaponStates[selectedWeapon].bulletCount += pickupBulletCount;
 
-    // Handgunの弾を20発追加する
-    weaponBulletCounts[WeaponId::Handgun] += 20;
+    // 先に拾った弾数を保持して、所持状態だけを変更する。
+    weaponStates[selectedWeapon].hasWeapon = true;
 
-    // RocketLauncherを発射する
-    const WeaponId selectedWeapon = WeaponId::RocketLauncher;
+    auto itWeapon = weaponStates.find(selectedWeapon);
 
-    auto itWeapon = weaponBulletCounts.find(selectedWeapon);
-
-    if (itWeapon == weaponBulletCounts.end())
+    if (itWeapon == weaponStates.end())
+    {
+        std::cout << "Weapon not registered\n";
+    }
+    else if (!itWeapon->second.hasWeapon)
     {
         std::cout << "Weapon not owned\n";
     }
-    else if (itWeapon->second <= 0)
+    else if (itWeapon->second.bulletCount <= 0)
     {
         std::cout << "Out of bullets\n";
     }
     else
     {
-        --itWeapon->second;
+        --itWeapon->second.bulletCount;
         std::cout << "Fired\n";
     }
 
-    // 現在の所持武器を一覧表示する
-    std::cout << "--- Owned weapons ---\n";
-
-    for (const auto& entry : weaponBulletCounts)
+    // 弾は残すため、要素を削除せず所持フラグだけを変更する。
+    itWeapon = weaponStates.find(selectedWeapon);
+    if (itWeapon != weaponStates.end())
     {
-        std::cout << static_cast<int>(entry.first)
-            << ": " << entry.second << '\n';
+        itWeapon->second.hasWeapon = false;
     }
 
-    // Handgunを捨てる
-    weaponBulletCounts.erase(WeaponId::Handgun);
-
-    // 削除後の所持武器を一覧表示する
-    std::cout << "--- After dropping Handgun ---\n";
-
-    for (const auto& entry : weaponBulletCounts)
+    // 最終確認では、武器未所持でも残弾を表示する。
+    const auto itResult = weaponStates.find(selectedWeapon);
+    if (itResult != weaponStates.end())
     {
-        std::cout << static_cast<int>(entry.first)
-            << ": " << entry.second << '\n';
+        const WeaponState& state = itResult->second;
+
+        std::cout << std::boolalpha
+            << "Handgun: owned = " << state.hasWeapon
+            << ", bullets = " << state.bulletCount << '\n';
     }
 
     return 0;
